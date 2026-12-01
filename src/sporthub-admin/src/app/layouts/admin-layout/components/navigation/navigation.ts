@@ -59,6 +59,15 @@ export const NavigationItems: NavigationItem[] = [
         url: '/category',
         icon: 'appstore',
         breadcrumbs: true
+      },
+      {
+        id: 'product',
+        title: 'Sản phẩm',
+        type: 'item',
+        classes: 'nav-item',
+        url: '/product',
+        icon: 'shopping-cart',
+        breadcrumbs: true
       }
     ]
   },

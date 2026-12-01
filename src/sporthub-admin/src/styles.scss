@@ -682,3 +682,26 @@ input.form-control {
   .pc-header .header-wrapper { gap: 8px; padding-right: 10px; }
   .pc-header app-nav-right .f-w-600 { display: none; }
 }
+
+.app-option-manager-modal .modal-dialog {
+  max-width: min(1180px, calc(100vw - 32px));
+}
+
+.app-option-manager-modal .modal-content {
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--sh-line);
+  border-radius: 16px;
+  background: #f6f8f6;
+  box-shadow: 0 24px 70px #14291b30;
+}
+
+.app-option-manager-modal app-page-header {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+  .app-option-manager-modal .modal-content {
+    padding: 12px;
+  }
+}

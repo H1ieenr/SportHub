@@ -1,0 +1,183 @@
+<app-page-header>
+  <div pageHeaderTitle>
+    <p class="app-page-eyebrow">QUẢN LÝ CỬA HÀNG</p>
+    <h1 class="app-page-title">Sản phẩm</h1>
+    <p class="app-page-description">Quản lý sản phẩm, biến thể, hình ảnh và tồn kho.</p>
+  </div>
+
+  <button
+    pageHeaderActions
+    type="button"
+    class="btn btn-primary d-inline-flex align-items-center gap-2"
+    (click)="onAddClick()"
+  >
+    <i antIcon type="plus-circle" theme="fill"></i>
+    <span>Thêm sản phẩm</span>
+  </button>
+</app-page-header>
+
+<section class="app-list-stats" aria-label="Thống kê sản phẩm">
+  <article class="app-list-stat">
+    <span class="app-list-stat__icon app-list-stat__icon--green">▣</span>
+    <div>
+      <span>Tổng sản phẩm</span>
+      <strong>{{ totalProductCount() ?? '—' }}</strong>
+    </div>
+  </article>
+
+  <article class="app-list-stat">
+    <span class="app-list-stat__icon app-list-stat__icon--orange">↗</span>
+    <div>
+      <span>Đang kinh doanh</span>
+      <strong>{{ activeProductCount() ?? '—' }}</strong>
+    </div>
+  </article>
+
+  <article class="app-list-stat">
+    <span class="app-list-stat__icon app-list-stat__icon--blue">◷</span>
+    <div>
+      <span>Bản nháp</span>
+      <strong>{{ draftProductCount() ?? '—' }}</strong>
+    </div>
+  </article>
+</section>
+
+<section class="card">
+  <div class="app-list-card-head">
+    <div>
+      <h2>Danh sách sản phẩm</h2>
+      <p>Thông tin sản phẩm và số lượng biến thể.</p>
+    </div>
+
+    <div class="app-list-toolbar">
+      <select
+        class="form-select"
+        aria-label="Lọc trạng thái"
+        (change)="onStatusChange($any($event.target).value)"
+      >
+        <option value="">Tất cả trạng thái</option>
+        <option [value]="ProductStatus.Active">Đang bán</option>
+        <option [value]="ProductStatus.Draft">Bản nháp</option>
+        <option [value]="ProductStatus.Inactive">Ngừng bán</option>
+        <option [value]="ProductStatus.Discontinued">Ngừng kinh doanh</option>
+      </select>
+
+      <input
+        class="form-control"
+        type="search"
+        placeholder="Tìm tên hoặc slug..."
+        (input)="onSearchInput($any($event.target).value)"
+      />
+    </div>
+  </div>
+
+  <div class="card-body">
+    @if (state().loading) {
+      <app-loading />
+    } @else if (state().errorMessage) {
+      <app-error-state [message]="state().errorMessage!" (retry)="onRetry()" />
+    } @else if (state().items.length === 0) {
+      <app-empty-state message="Chưa có sản phẩm nào" />
+    } @else {
+      <div class="app-table-wrap">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th class="text-center" style="width: 64px">STT</th>
+              <th>Sản phẩm</th>
+              <th>Danh mục</th>
+              <th>Thương hiệu</th>
+              <th>Biến thể</th>
+              <th>Giá từ</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of state().items; track product.id; let i = $index) {
+              <tr>
+                <td class="text-center text-muted">
+                  {{ (state().pageNumber - 1) * state().pageSize + i + 1 }}
+                </td>
+
+                <td>
+                  <div class="app-brand-cell">
+                    <img
+                      class="img-no-image-sm"
+                      [src]="product.images[0]?.image_url || 'assets/images/no-image.png'"
+                      [alt]="product.name"
+                    />
+                    <div>
+                      <strong>{{ product.name }}</strong>
+                      <small>{{ product.slug }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>{{ product.category_name || '—' }}</td>
+                <td>{{ product.brand_name || '—' }}</td>
+                <td>{{ product.variants.length }}</td>
+                <td>{{ product.base_price | number }} ₫</td>
+
+                <td>
+                  <span
+                    class="badge"
+                    [class.bg-success]="product.status === ProductStatus.Active"
+                    [class.bg-secondary]="product.status !== ProductStatus.Active"
+                  >
+                    {{ statusLabel(product.status) }}
+                  </span>
+                </td>
+
+                <td class="text-end">
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <button
+                      type="button"
+                      class="btn btn-icon btn-flat-secondary"
+                      aria-label="Xem sản phẩm"
+                      title="Xem sản phẩm"
+                      (click)="onViewClick(product)"
+                    >
+                      <i antIcon type="eye" theme="fill"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-icon btn-flat-primary"
+                      aria-label="Chỉnh sửa"
+                      title="Chỉnh sửa"
+                      (click)="onEditClick(product)"
+                    >
+                      <i antIcon type="edit" theme="fill"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-icon btn-flat-danger"
+                      aria-label="Xóa"
+                      title="Xóa"
+                      (click)="onDeleteClick(product)"
+                    >
+                      <i antIcon type="delete" theme="fill"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [pageNumber]="state().pageNumber"
+        [pageSize]="state().pageSize"
+        [totalCount]="state().totalCount"
+        [totalPages]="state().totalPages"
+        [hasPreviousPage]="state().hasPreviousPage"
+        [hasNextPage]="state().hasNextPage"
+        (pageChange)="onPageChange($event)"
+      />
+    }
+  </div>
+</section>

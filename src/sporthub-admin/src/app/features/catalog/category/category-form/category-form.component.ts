@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { LoadingComponent } from '../../../../shared/components/loading/loading.component';
@@ -27,7 +34,7 @@ export interface CategoryFormResult {
   imports: [ReactiveFormsModule, LoadingComponent, IconDirective, RichTextEditorComponent],
   templateUrl: './category-form.component.html',
   styleUrls: ['./category-form.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryFormComponent implements OnInit {
   private iconService = inject(IconService);
@@ -35,6 +42,9 @@ export class CategoryFormComponent implements OnInit {
   private categoryService = inject(CategoryService);
   private alertService = inject(AlertService);
   private imagePreviewService = inject(ImagePreviewService);
+
+  private optionDefinitionService = inject(OptionDefinitionService);
+  private parentSubscription?: Subscription;
 
   readonly activeModal = inject(NgbActiveModal);
 
@@ -59,17 +69,44 @@ export class CategoryFormComponent implements OnInit {
     description: [''],
     is_active: [true],
     display_order: [0],
-    parent_id: this.fb.control<number | null>(null) 
+    parent_id: this.fb.control<number | null>(null),
   });
+  readonly optionDefinitions = signal<OptionDefinition[]>([]);
+  readonly selectedCategoryOptions = signal<CategoryOptionItem[]>([]);
+  readonly orderedOptionDefinitions = computed(() => {
+    const orderById = new Map(
+      this.selectedCategoryOptions().map((option) => [
+        option.option_definition_id,
+        option.display_order ?? Number.MAX_SAFE_INTEGER,
+      ]),
+    );
+
+    return this.optionDefinitions()
+      .map((definition, index) => ({ definition, index }))
+      .sort((a, b) => {
+        const orderA = orderById.get(a.definition.id);
+        const orderB = orderById.get(b.definition.id);
+
+        if (orderA !== undefined && orderB !== undefined) {
+          return orderA - orderB;
+        }
+        if (orderA !== undefined) return -1;
+        if (orderB !== undefined) return 1;
+
+        return a.index - b.index;
+      })
+      .map((item) => item.definition);
+  });
+  readonly optionDefinitionsLoading = signal(false);
 
   constructor() {
     this.iconService.addIcon(...[PlusCircleFill, EditFill, EyeFill]);
   }
 
   get title(): string {
-    if (this.mode === 'create') return 'Thêm danh mục';      
-    if (this.mode === 'view') return 'Chi tiết danh mục';     
-    return 'Cập nhật danh mục';                                
+    if (this.mode === 'create') return 'Thêm danh mục';
+    if (this.mode === 'view') return 'Chi tiết danh mục';
+    return 'Cập nhật danh mục';
   }
 
   get titleIcon(): string {
@@ -79,6 +116,13 @@ export class CategoryFormComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.loadOptionDefinitions();
+    this.parentSubscription = this.form.controls.parent_id.valueChanges.subscribe((parentId) => {
+      if (parentId !== null) {
+        this.selectedCategoryOptions.set([]);
+      }
+    });
+
     if (this.category) {
       this.patchFromCategory(this.category);
     } else if (this.categoryId) {
@@ -92,6 +136,7 @@ export class CategoryFormComponent implements OnInit {
   }
 
   ngOnDestroy() {
+    this.parentSubscription?.unsubscribe();
     this.revokeObjectUrl();
   }
 
@@ -100,11 +145,18 @@ export class CategoryFormComponent implements OnInit {
       name: category.name,
       slug: category.slug,
       description: category.description,
-      is_active: category.is_active,    
-      display_order: category.display_order, 
-      parent_id: category.parent_id
+      is_active: category.is_active,
+      display_order: category.display_order,
+      parent_id: category.parent_id,
     });
     this.logoPreviewUrl.set(category.image_url || 'assets/images/no-image.png');
+
+    this.selectedCategoryOptions.set(
+      (category.category_options ?? []).map((item, index) => ({
+        option_definition_id: item.option_definition_id,
+        display_order: item.display_order ?? index + 1,
+      })),
+    );
   }
 
   loadDetail(id: number) {
@@ -117,7 +169,7 @@ export class CategoryFormComponent implements OnInit {
       error: (err) => {
         this.loading.set(false);
         this.alertService.error(err?.error?.message || 'Không tải được dữ liệu');
-      }
+      },
     });
   }
 
@@ -165,34 +217,35 @@ export class CategoryFormComponent implements OnInit {
       name: raw.name,
       slug: raw.slug,
       description: raw.description,
-      is_active: raw.is_active,        
-      display_order: raw.display_order, 
-      parent_id: raw.parent_id,         
+      is_active: raw.is_active,
+      display_order: raw.display_order,
+      parent_id: raw.parent_id,
       file_image: this.selectedFile(),
 
-      category_options: this.category?.category_options?.map(co => ({
-        option_definition_id: co.option_definition_id,
-        display_order: co.display_order
-      })) || []
+      category_options: raw.parent_id === null ? this.selectedCategoryOptions() : [],
     };
 
     const request$ =
-      this.mode === 'edit' ? this.categoryService.update(this.categoryId!, payload) : this.categoryService.create(payload);
+      this.mode === 'edit'
+        ? this.categoryService.update(this.categoryId!, payload)
+        : this.categoryService.create(payload);
 
     request$.subscribe({
       next: () => {
         this.submitting.set(false);
-        this.alertService.success(this.mode === 'edit' ? 'Cập nhật thành công' : 'Tạo mới thành công');
+        this.alertService.success(
+          this.mode === 'edit' ? 'Cập nhật thành công' : 'Tạo mới thành công',
+        );
         const result: CategoryFormResult = {
-        changed: true,
-        affectedParentId: raw.parent_id ?? null // NEW
+          changed: true,
+          affectedParentId: raw.parent_id ?? null, // NEW
         };
         this.activeModal.close(result);
       },
       error: (err) => {
         this.submitting.set(false);
         this.alertService.error(err?.error?.message || 'Có lỗi xảy ra');
-      }
+      },
     });
   }
 
@@ -210,5 +263,72 @@ export class CategoryFormComponent implements OnInit {
     const parentId = this.categoryId ?? this.category?.id;
     if (!parentId) return;
     this.activeModal.close({ changed: false, createChildParentId: parentId } as CategoryFormResult);
+  }
+
+  isOptionSelected(optionDefinitionId: number): boolean {
+    return this.selectedCategoryOptions().some(
+      (option) => option.option_definition_id === optionDefinitionId,
+    );
+  }
+
+  toggleOptionDefinition(optionDefinitionId: number, checked: boolean): void {
+    const current = this.selectedCategoryOptions();
+
+    if (checked && !this.isOptionSelected(optionDefinitionId)) {
+      this.selectedCategoryOptions.set([
+        ...current,
+        {
+          option_definition_id: optionDefinitionId,
+          display_order: current.length + 1,
+        },
+      ]);
+      return;
+    }
+
+    this.setCategoryOptionOrder(
+      current.filter((option) => option.option_definition_id !== optionDefinitionId),
+    );
+  }
+
+  moveOptionDefinition(optionDefinitionId: number, offset: -1 | 1): void {
+    const options = [...this.selectedCategoryOptions()];
+    const index = options.findIndex((option) => option.option_definition_id === optionDefinitionId);
+    const targetIndex = index + offset;
+
+    if (index < 0 || targetIndex < 0 || targetIndex >= options.length) return;
+
+    [options[index], options[targetIndex]] = [options[targetIndex], options[index]];
+
+    this.setCategoryOptionOrder(options);
+  }
+
+  optionOrder(optionDefinitionId: number): number {
+    return this.selectedCategoryOptions().findIndex(
+      (option) => option.option_definition_id === optionDefinitionId,
+    );
+  }
+
+  private setCategoryOptionOrder(options: CategoryOptionItem[]): void {
+    this.selectedCategoryOptions.set(
+      options.map((option, index) => ({
+        ...option,
+        display_order: index + 1,
+      })),
+    );
+  }
+
+  private loadOptionDefinitions(): void {
+    this.optionDefinitionsLoading.set(true);
+    this.optionDefinitionService.getList().subscribe({
+      next: (definitions) => {
+        this.optionDefinitions.set(definitions);
+
+        this.optionDefinitionsLoading.set(false);
+      },
+      error: (err) => {
+        this.optionDefinitionsLoading.set(false);
+        this.alertService.error(err?.error?.message || 'Không tải được danh sách thuộc tính.');
+      },
+    });
   }
 }

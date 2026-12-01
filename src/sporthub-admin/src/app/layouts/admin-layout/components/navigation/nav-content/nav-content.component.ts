@@ -16,7 +16,8 @@ import {
   CreditCardOutline,
   MenuOutline,
   TagsOutline,
-  AppstoreOutline
+  AppstoreOutline,
+  ShoppingCartOutline
 } from '@ant-design/icons-angular/icons';
 import { NgScrollbarModule } from 'ngx-scrollbar';
 
@@ -51,7 +52,8 @@ export class NavContentComponent implements OnInit {
         CreditCardOutline,
         MenuOutline,
         TagsOutline,
-        AppstoreOutline
+        AppstoreOutline,
+        ShoppingCartOutline
       ]
     );
     this.navigations = NavigationItems;

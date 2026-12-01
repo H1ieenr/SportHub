@@ -12,3 +12,4 @@ export interface CategoryOption {
   display_order: number | null;
   option_definition: OptionDefinition;
 }
+
