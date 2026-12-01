@@ -1,0 +1,201 @@
+<div class="modal-header">
+  <h5 class="modal-title">{{ title }}</h5>
+  <button type="button" class="btn-close" [disabled]="submitting()" (click)="onCancel()"></button>
+</div>
+
+<div class="modal-body">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="mb-3">
+      <label class="form-label">Tên thuộc tính</label>
+      <input class="form-control" formControlName="name" placeholder="Ví dụ: Kích cỡ" />
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Code</label>
+      <input class="form-control" formControlName="code" placeholder="Ví dụ: size" />
+      @if (mode !== 'create') {
+        <small class="form-text">Code hiện không được API cập nhật.</small>
+      }
+    </div>
+
+    @if (mode !== 'create') {
+      <div class="mb-3">
+        <label class="form-label d-block">Trạng thái</label>
+        <div class="form-check form-switch">
+          <input
+            id="definitionActive"
+            class="form-check-input"
+            type="checkbox"
+            role="switch"
+            formControlName="is_active"
+          />
+          <label class="form-check-label" for="definitionActive">
+            {{ form.controls.is_active.value ? 'Hoạt động' : 'Ngừng hoạt động' }}
+          </label>
+        </div>
+      </div>
+    }
+
+    <section class="option-value-editor mb-3">
+      <div class="option-value-editor__heading">
+        <div>
+          <h6>Option Value</h6>
+          <p>Thêm các giá trị có thể chọn, ví dụ 38, 39, 40.</p>
+        </div>
+        <span>{{ optionValues().length + pendingValues().length }} giá trị</span>
+      </div>
+
+      @if (!isViewMode()) {
+        <div class="option-value-editor__add">
+          <input
+            class="form-control"
+            placeholder="Nhập giá trị..."
+            [value]="newValueText()"
+            (input)="newValueText.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); onAddValue()"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="submitting()"
+            (click)="onAddValue()"
+          >
+            + Thêm
+          </button>
+        </div>
+      }
+
+      <div class="option-value-list">
+        @for (item of optionValues(); track item.id) {
+          <div class="option-value-row">
+            @if (editingValueId() === item.id) {
+              <div class="option-value-row__edit">
+                <input
+                  class="form-control"
+                  [value]="editValueText()"
+                  (input)="editValueText.set($any($event.target).value)"
+                  (keydown.enter)="$event.preventDefault(); saveEditValue(item)"
+                  (keydown.escape)="cancelValueEdit()"
+                  autofocus
+                />
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  [disabled]="valueSaving()"
+                  (click)="saveEditValue(item)"
+                >
+                  Lưu
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  [disabled]="valueSaving()"
+                  (click)="cancelValueEdit()"
+                >
+                  Huỷ
+                </button>
+              </div>
+            } @else {
+              <span>{{ item.value }}</span>
+              <small>Thứ tự {{ item.display_order }}</small>
+
+              @if (!isViewMode()) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="startEditValue(item)"
+                >
+                  Sửa
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="onDeleteValue(item)"
+                >
+                  Xoá
+                </button>
+              }
+            }
+          </div>
+        }
+
+        @for (item of pendingValues(); track $index; let i = $index) {
+          <div class="option-value-row">
+            @if (editingPendingValueIndex() === i) {
+              <div class="option-value-row__edit">
+                <input
+                  class="form-control"
+                  [value]="editValueText()"
+                  (input)="editValueText.set($any($event.target).value)"
+                  (keydown.enter)="$event.preventDefault(); saveEditPendingValue(i)"
+                  (keydown.escape)="cancelValueEdit()"
+                  autofocus
+                />
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  (click)="saveEditPendingValue(i)"
+                >
+                  Lưu
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="cancelValueEdit()"
+                >
+                  Huỷ
+                </button>
+              </div>
+            } @else {
+              <span>{{ item.value }}</span>
+              <small>Mới</small>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                (click)="startEditPendingValue(i)"
+              >
+                Sửa
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger"
+                (click)="onDeletePendingValue(i)"
+              >
+                Xoá
+              </button>
+            }
+          </div>
+        }
+
+        @if (optionValues().length === 0 && pendingValues().length === 0) {
+          <div class="option-value-empty">Chưa có giá trị nào.</div>
+        }
+      </div>
+    </section>
+
+    @if (!isViewMode()) {
+      <div class="app-modal-actions d-flex gap-2">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="submitting()"
+          (click)="onCancel()"
+        >
+          Huỷ
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          {{ mode === 'edit' ? 'Cập nhật' : 'Tạo Definition' }}
+        </button>
+      </div>
+    } @else {
+      <div class="app-modal-actions d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="onCancel()">Đóng</button>
+      </div>
+    }
+  </form>
+</div>

@@ -1,0 +1,201 @@
+<app-page-header>
+  <div pageHeaderTitle>
+    <p class="app-page-eyebrow">QUẢN LÝ CỬA HÀNG</p>
+    <h1 class="app-page-title">{{ pageTitle }}</h1>
+    <p class="app-page-description">
+      Nhập thông tin cơ bản trước, sau đó cấu hình biến thể và hình ảnh.
+    </p>
+  </div>
+
+  <div pageHeaderActions class="d-flex gap-2">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="onCancel()"
+    >
+      Quay lại
+    </button>
+
+    @if (!isReadOnly) {
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="submitting"
+        (click)="onSubmit()"
+      >
+        {{ submitting ? 'Đang lưu...' : 'Lưu thông tin' }}
+      </button>
+    }
+  </div>
+</app-page-header>
+
+@if (loading()) {
+  <div class="card">
+    <div class="card-body text-center text-muted">
+      Đang tải thông tin sản phẩm...
+    </div>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <section class="card">
+      <div class="card-header">
+        <h2 class="h5 mb-1">Thông tin cơ bản</h2>
+        <p class="text-muted mb-0">
+          Thông tin tên gọi và phân loại sản phẩm.
+        </p>
+      </div>
+
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="productName" class="form-label">
+              Tên sản phẩm <span class="text-danger">*</span>
+            </label>
+
+            <input
+              id="productName"
+              type="text"
+              class="form-control"
+              formControlName="name"
+              placeholder="Ví dụ: Giày chạy bộ AirFlow"
+              (input)="onNameInput()"
+            />
+
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <small class="text-danger">Tên sản phẩm là bắt buộc.</small>
+            }
+          </div>
+
+          <div class="col-md-6">
+            <label for="productCategory" class="form-label">
+              Danh mục <span class="text-danger">*</span>
+            </label>
+
+            <select
+              id="productCategory"
+              class="form-select"
+              formControlName="category_id"
+            >
+              <option [ngValue]="null">Chọn danh mục</option>
+              @for (category of categories; track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+
+            @if (
+              form.controls.category_id.touched &&
+              form.controls.category_id.invalid
+            ) {
+              <small class="text-danger">Bạn cần chọn danh mục.</small>
+            }
+
+            <small class="form-text text-muted">
+              Danh mục quyết định các option có thể dùng cho biến thể.
+            </small>
+          </div>
+
+          <div class="col-md-6">
+            <label for="productBrand" class="form-label">Thương hiệu</label>
+
+            <select
+              id="productBrand"
+              class="form-select"
+              formControlName="brand_id"
+            >
+              <option [ngValue]="null">Không chọn thương hiệu</option>
+              @for (brand of brands; track brand.id) {
+                <option [ngValue]="brand.id">{{ brand.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label for="productSlug" class="form-label">
+              Slug <span class="text-danger">*</span>
+            </label>
+
+            <input
+              id="productSlug"
+              type="text"
+              class="form-control"
+              formControlName="slug"
+              placeholder="giay-chay-bo-airflow"
+              (input)="onSlugInput()"
+            />
+
+            <small class="form-text text-muted">
+              Slug được gợi ý từ tên sản phẩm; bạn vẫn có thể sửa lại.
+            </small>
+
+            @if (form.controls.slug.touched && form.controls.slug.invalid) {
+              <small class="text-danger">Slug là bắt buộc.</small>
+            }
+          </div>
+
+          <div class="col-md-6">
+            <label for="productBasePrice" class="form-label">
+              Giá cơ bản <span class="text-danger">*</span>
+            </label>
+
+            <input
+              id="productBasePrice"
+              type="number"
+              min="0"
+              class="form-control"
+              formControlName="base_price"
+              placeholder="0"
+            />
+
+            <small class="form-text text-muted">
+              Giá cụ thể của từng size/màu sẽ đặt trong phần variant.
+            </small>
+          </div>
+
+          <div class="col-12">
+            <label for="productDescription" class="form-label">Mô tả</label>
+
+            <textarea
+              id="productDescription"
+              rows="5"
+              class="form-control"
+              formControlName="description"
+              placeholder="Mô tả chất liệu, công năng, hướng dẫn sử dụng..."
+            ></textarea>
+          </div>
+
+          <div class="col-md-6">
+            <label for="productStatus" class="form-label">Trạng thái</label>
+
+            <select
+              id="productStatus"
+              class="form-select"
+              formControlName="status"
+            >
+              <option [ngValue]="ProductStatus.Draft">Bản nháp</option>
+              <option [ngValue]="ProductStatus.Active">Đang bán</option>
+              <option [ngValue]="ProductStatus.Inactive">Ngừng bán</option>
+              <option [ngValue]="ProductStatus.Discontinued">
+                Ngừng kinh doanh
+              </option>
+            </select>
+          </div>
+
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                id="isFeatured"
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                formControlName="is_featured"
+              />
+              <label class="form-check-label" for="isFeatured">
+                Sản phẩm nổi bật
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </form>
+}

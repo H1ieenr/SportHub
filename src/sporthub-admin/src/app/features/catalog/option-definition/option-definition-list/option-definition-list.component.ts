@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
@@ -19,6 +20,10 @@ import { PageHeaderComponent } from '../../../../shared/components/page-header/p
 import { LoadingComponent } from '../../../../shared/components/loading/loading.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
+import {
+  OptionDefinitionFormComponent,
+  OptionDefinitionFormMode,
+} from '../option-definition-form/option-definition-form.component';
 import { ConfirmDialogService } from '../../../../shared/service/confirm-dialog.service';
 import { AlertService } from '../../../../shared/service/alert.service';
 
@@ -37,10 +42,14 @@ import { AlertService } from '../../../../shared/service/alert.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OptionDefinitionListComponent implements OnDestroy {
+  isDialog = false;
+
   private readonly service = inject(OptionDefinitionService);
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly alertService = inject(AlertService);
   private readonly iconService = inject(IconService);
+  private readonly modalService = inject(NgbModal);
+  readonly activeModal = inject(NgbActiveModal, { optional: true });
   private readonly searchSubject = new Subject<string>();
 
   readonly items = signal<OptionDefinition[]>([]);
@@ -49,12 +58,10 @@ export class OptionDefinitionListComponent implements OnDestroy {
   readonly errorMessage = signal<string | null>(null);
 
   readonly totalCount = computed(() => this.items().length);
-  readonly activeCount = computed(() => this.items().filter(item => item.is_active).length);
-  readonly totalValueCount = computed(() => this.items().reduce((total, item) => total + item.option_values.length, 0));
-
-  readonly createRequested = output<void>();
-  readonly editRequested = output<OptionDefinition>();
-  readonly viewRequested = output<OptionDefinition>();
+  readonly activeCount = computed(() => this.items().filter((item) => item.is_active).length);
+  readonly totalValueCount = computed(() =>
+    this.items().reduce((total, item) => total + item.option_values.length, 0),
+  );
 
   constructor() {
     this.iconService.addIcon(PlusCircleFill, EditFill, DeleteFill, EyeFill);
@@ -65,20 +72,55 @@ export class OptionDefinitionListComponent implements OnDestroy {
     this.loadData();
   }
 
-  onSearchInput(value: string){
+  onCloseDialog(): void {
+    this.activeModal?.dismiss();
+  }
+
+  onSearchInput(value: string) {
     this.searchSubject.next(value.trim());
   }
 
-  onCreateClick(): void{
-    this.createRequested.emit();
+  onCreateClick(): void {
+    this.openForm('create');
   }
 
   onEditClick(item: OptionDefinition): void {
-    this.editRequested.emit(item);
+    this.openForm('edit', item);
   }
 
   onViewClick(item: OptionDefinition): void {
-    this.viewRequested.emit(item);
+    this.openForm('view', item);
+  }
+
+  private openForm(
+    mode: OptionDefinitionFormMode,
+    definition: OptionDefinition | null = null,
+  ): void {
+    const modalRef = this.modalService.open(OptionDefinitionFormComponent, {
+      centered: true,
+      size: 'lg',
+      scrollable: true,
+      windowClass: 'app-centered-form-modal',
+      beforeDismiss: () => {
+        const instance = modalRef.componentInstance as OptionDefinitionFormComponent;
+
+        return !instance.submitting();
+      },
+    });
+
+    const instance = modalRef.componentInstance as OptionDefinitionFormComponent;
+
+    instance.mode = mode;
+    instance.definition = definition;
+
+    modalRef.result.then(
+      (changed) => {
+        if (changed) {
+          this.loadData();
+        }
+      },
+      () => {},
+    );
   }
 
   async onDeleteClick(item: OptionDefinition): Promise<void> {
@@ -88,10 +130,10 @@ export class OptionDefinitionListComponent implements OnDestroy {
       confirmText: 'Xoá',
       cancelText: 'Huỷ',
     });
-    if(!confirmed) return;
+    if (!confirmed) return;
 
     this.service.delete(item.id).subscribe({
-      next: result => {
+      next: (result) => {
         if (!result.is_success) {
           this.alertService.error(result.message || 'Không thể xoá Definition.');
           return;
@@ -100,18 +142,16 @@ export class OptionDefinitionListComponent implements OnDestroy {
         this.alertService.success('Đã xoá Option Definition.');
         this.loadData();
       },
-      error: err => {
-        this.alertService.error(
-          err?.error?.message || 'Đã có lỗi xảy ra khi xoá Definition.'
-        );
-      }
+      error: (err) => {
+        this.alertService.error(err?.error?.message || 'Đã có lỗi xảy ra khi xoá Definition.');
+      },
     });
   }
 
   onRetry(): void {
     this.loadData();
   }
-  
+
   private loadData(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);

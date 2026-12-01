@@ -6,6 +6,17 @@
       Quản lý Option Definition và các giá trị có thể chọn cho sản phẩm.
     </p>
   </div>
+  @if (isDialog) {
+    <button
+      pageHeaderActions
+      type="button"
+      class="btn btn-outline-secondary"
+      aria-label="Đóng quản lý thuộc tính"
+      (click)="onCloseDialog()"
+    >
+      Đóng
+    </button>
+  }
   <button
     pageHeaderActions
     type="button"

@@ -23,6 +23,7 @@ import {
   UserOutline,
   ProfileOutline,
   QuestionCircleOutline,
+  CheckCircleOutline
 } from '@ant-design/icons-angular/icons';
 import { NgScrollbarModule } from 'ngx-scrollbar';
 @Component({
@@ -60,7 +61,8 @@ export class NavRightComponent {
         ProfileOutline,
         QuestionCircleOutline,
         BellOutline,
-        GiftOutline
+        GiftOutline,
+        CheckCircleOutline
       ]
     );
   }

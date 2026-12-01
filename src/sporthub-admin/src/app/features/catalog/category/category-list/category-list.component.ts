@@ -4,6 +4,7 @@ import { LoadingComponent } from '../../../../shared/components/loading/loading.
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/components/error-state/error-state.component';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
+import { OptionDefinitionListComponent } from '../../option-definition/option-definition-list/option-definition-list.component';
 import { ConfirmDialogService } from '../../../../shared/service/confirm-dialog.service';
 import { AlertService } from '../../../../shared/service/alert.service';
 import { CategoryService } from '../../../../core/services/catalog/category/category.service';
@@ -131,6 +132,24 @@ export class CategoryListComponent {
     this.searchSubject.complete();
   }
 
+  onManageOptionsClick(): void {
+    const modalRef = this.modalService.open(OptionDefinitionListComponent, {
+      centered: true,
+      size: 'xl',
+      scrollable: true,
+      windowClass: 'app-option-manager-modal',
+    });
+
+    const instance = modalRef.componentInstance as OptionDefinitionListComponent;
+
+    instance.isDialog = true;
+
+    modalRef.result.then(
+      () => {},
+      () => {},
+    );
+  }
+
   loadData() {
     this.loadDataInternal();
   }
@@ -149,7 +168,11 @@ export class CategoryListComponent {
       })
       .subscribe({
         next: (result) => {
-          this.latestUpdate.set(formatLatestUpdate(result.results.map((category) => category.updated_date || category.created_date)));
+          this.latestUpdate.set(
+            formatLatestUpdate(
+              result.results.map((category) => category.updated_date || category.created_date),
+            ),
+          );
           const mapped: PagedResult<CategoryNode> = {
             ...result,
             results: result.results.map((c, i) => this.toNode(c, 0, null, i)),
@@ -179,7 +202,9 @@ export class CategoryListComponent {
       next: ({ all, active }) => {
         this.totalCategoryCount.set(all.length);
         this.activeCategoryCount.set(active.length);
-        this.latestUpdate.set(formatLatestUpdate(all.map((category) => category.updated_date || category.created_date)));
+        this.latestUpdate.set(
+          formatLatestUpdate(all.map((category) => category.updated_date || category.created_date)),
+        );
       },
     });
   }
@@ -228,7 +253,7 @@ export class CategoryListComponent {
     return {
       ...c,
       level,
-      has_children: true, // chưa biết chắc trước khi expand lần đầu — xem ghi chú bên dưới
+      has_children: true,
       expanded: false,
       parent_name: parentName,
       groupIndex,
@@ -461,7 +486,11 @@ export class CategoryListComponent {
 }
 
 function formatLatestUpdate(dates: Array<string | null | undefined>): string {
-  const latest = dates.filter((value): value is string => !!value).map((value) => Date.parse(value)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  const latest = dates
+    .filter((value): value is string => !!value)
+    .map((value) => Date.parse(value))
+    .filter(Number.isFinite)
+    .sort((a, b) => b - a)[0];
   if (!latest) return '—';
   const date = new Date(latest);
   if (date.toDateString() === new Date().toDateString()) return 'Hôm nay';

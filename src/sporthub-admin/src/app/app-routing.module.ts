@@ -21,21 +21,70 @@ const routes: Routes = [
       {
         path: '',
         redirectTo: 'dashboard',
-        pathMatch: 'full'
+        pathMatch: 'full',
       },
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./features/dashboard/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+          import('./features/dashboard/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent,
+          ),
       },
       {
         path: 'brand',
-        loadComponent: () => import('./features/catalog/brand/brand-list/brand-list.component').then((c) => c.BrandListComponent)
+        loadComponent: () =>
+          import('./features/catalog/brand/brand-list/brand-list.component').then(
+            (c) => c.BrandListComponent,
+          ),
       },
-       {
+      {
         path: 'category',
-        loadComponent: () => import('./features/catalog/category/category-list/category-list.component').then((c) => c.CategoryListComponent)
+        loadComponent: () =>
+          import('./features/catalog/category/category-list/category-list.component').then(
+            (c) => c.CategoryListComponent,
+          ),
       },
+      {
+        path: 'product',
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/catalog/product/product-list/product-list.component').then(
+                (component) => component.ProductListComponent,
+              ),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./features/catalog/product/product-form/product-form.component').then(
+                (c) => c.ProductFormComponent,
+              ),
+          },
+          {
+            path: ':id/edit',
+            loadComponent: () =>
+              import('./features/catalog/product/product-form/product-form.component').then(
+                (c) => c.ProductFormComponent,
+              ),
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/catalog/product/product-form/product-form.component').then(
+                (c) => c.ProductFormComponent,
+              ),
+          },
+        ],
+      },
+
+      // {
+      //   path: 'option-definition',
+      //   loadComponent: () =>
+      //     import('./features/catalog/option-definition/option-definition-list/option-definition-list.component').then(
+      //       (component) => component.OptionDefinitionListComponent,
+      //     ),
+      // },
       // {
       //   path: 'color',
       //   loadComponent: () => import('./demo/component/basic-component/color/color.component').then((c) => c.ColorComponent)
@@ -44,7 +93,7 @@ const routes: Routes = [
       //   path: 'sample-page',
       //   loadComponent: () => import('./demo/others/sample-page/sample-page.component').then((c) => c.SamplePageComponent)
       // }
-    ]
+    ],
   },
   { path: '**', redirectTo: '' },
   {
@@ -53,19 +102,20 @@ const routes: Routes = [
     children: [
       {
         path: 'login',
-        loadComponent: () => import('./features/auth/login/login.component').then((c) => c.LoginComponent)
+        loadComponent: () =>
+          import('./features/auth/login/login.component').then((c) => c.LoginComponent),
       },
       // {
       //   path: 'register',
       //   loadComponent: () =>
       //     import('./demo/pages/authentication/auth-register/auth-register.component').then((c) => c.AuthRegisterComponent)
       // }
-    ]
-  }
+    ],
+  },
 ];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
 export class AppRoutingModule {}

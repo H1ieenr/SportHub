@@ -20,3 +20,10 @@ export interface UpdateOptionValuePayload {
   value: string;
   display_order: number;
 }
+
+export interface CreateOptionValueResult {
+  id: number;
+  value: string;
+  success: boolean;
+  message: string | null;
+}
